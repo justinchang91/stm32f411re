@@ -90,7 +90,9 @@ int main(void)
   MX_GPIO_Init();
   MX_USART2_UART_Init();
   /* USER CODE BEGIN 2 */
-  
+  uint8_t UART2_txBuffer[] = "Say something to me: ";
+  uint8_t message[30] = {0};
+  const uint8_t newline[] = "\r\n";
   /* USER CODE END 2 */
 
   /* Infinite loop */
@@ -100,10 +102,9 @@ int main(void)
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
-    uint8_t UART2_txBuffer[] = "Say something to me: ";
-    HAL_UART_Transmit(&huart2, UART2_txBuffer, sizeof(UART2_txBuffer) - 1, 100);
+    while (huart2.gState != HAL_UART_STATE_READY) {}
+    HAL_UART_Transmit_IT(&huart2, UART2_txBuffer, sizeof(UART2_txBuffer) - 1);
     uint8_t UART2_rxBuffer[1] = {0};
-    uint8_t message[30] = {0};
     uint8_t i = 0;
     while (HAL_UART_Receive(&huart2, UART2_rxBuffer, 1, HAL_MAX_DELAY) == HAL_OK) {
       if (UART2_rxBuffer[0] == '\r' || UART2_rxBuffer[0] == '\n') {
@@ -112,17 +113,22 @@ int main(void)
       HAL_GPIO_WritePin(LD2_GPIO_Port, LD2_Pin, GPIO_PIN_SET);
       HAL_Delay(20);
       HAL_GPIO_WritePin(LD2_GPIO_Port, LD2_Pin, GPIO_PIN_RESET);
-      HAL_UART_Transmit(&huart2, UART2_rxBuffer, 1, 100);
+      while (huart2.gState != HAL_UART_STATE_READY) {}
+      HAL_UART_Transmit_IT(&huart2, UART2_rxBuffer, 1);
       if (i < sizeof(message) - 1) {
         message[i] = UART2_rxBuffer[0];
         i++;
       }
     }
     // message[i] = '\0';
-    const uint8_t newline[] = "\r\n";
-    HAL_UART_Transmit(&huart2, newline, sizeof(newline) - 1, 100);
-    HAL_UART_Transmit(&huart2, message, i, 100);
-    HAL_UART_Transmit(&huart2, newline, sizeof(newline) - 1, 100);
+    while (huart2.gState != HAL_UART_STATE_READY) {}
+    HAL_StatusTypeDef ret_val_1 = HAL_UART_Transmit_IT(&huart2, newline, sizeof(newline) - 1);
+    while (huart2.gState != HAL_UART_STATE_READY) {}
+    HAL_StatusTypeDef ret_val_2 = HAL_UART_Transmit_IT(&huart2, message, i);
+    while (huart2.gState != HAL_UART_STATE_READY) {}
+    HAL_StatusTypeDef ret_val_3 = HAL_UART_Transmit_IT(&huart2, newline, sizeof(newline) - 1);
+    (void)ret_val_1; (void)ret_val_2; (void)ret_val_3;
+    __NOP();
   }
   /* USER CODE END 3 */
 }
@@ -246,7 +252,6 @@ static void MX_GPIO_Init(void)
 }
 
 /* USER CODE BEGIN 4 */
-
 /* USER CODE END 4 */
 
 /**
